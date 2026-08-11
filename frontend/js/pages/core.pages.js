@@ -170,13 +170,6 @@ const changePetType = async (type, em) => {
 };
 window.changePetType = changePetType;
 
-const doTask = async (id) => {
-  const r = await fetchJSON(`${API}/tasks/${id}/done`,{method:'POST',body:JSON.stringify({partner:1})});
-  if (r?.ok) { showToast('✅ 获得金币！'); await loadCoupleInfo(); renderPage(); }
-  else showToast(r?.msg || '已完成');
-};
-window.doTask = doTask;
-
 const renderDiary = async () => {
   const list = await fetchJSON(`${API}/diaries`) || [];
   document.getElementById('pageContainer').innerHTML = `
