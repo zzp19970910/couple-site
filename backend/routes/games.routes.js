@@ -51,7 +51,17 @@ router.post('/tasks/:id/done', safeWrap(async (req, res) => {
   if (task.is_done && task.done_date === d) return res.json({ ok: false, msg: '今天已完成啦' });
   await q(`UPDATE tasks SET is_done = 1, done_date = $1, partner = $2 WHERE id = $3`, [d, partner, req.params.id]);
   await addCoins(partner, task.coin_reward || 0, '完成任务:' + (task.title || ''));
-  res.json({ ok: true });
+  res.json({ ok: true, reward: task.coin_reward || 0 });
+}));
+router.post('/tasks/:id/do', safeWrap(async (req, res) => {
+  const { partner } = req.body; const d = today();
+  const task = await q1(`SELECT * FROM tasks WHERE id = $1`, [req.params.id]);
+  if (!task) return res.status(404).json({ ok: false });
+  if (task.is_done && task.done_date === d) return res.json({ ok: false, msg: '今天已完成啦' });
+  await q(`UPDATE tasks SET is_done = 1, done_date = $1, partner = $2 WHERE id = $3`, [d, partner || 1, req.params.id]);
+  const reward = task.coin_reward || 0;
+  await addCoins(partner || 1, reward, '完成任务:' + (task.title || ''));
+  res.json({ ok: true, reward });
 }));
 
 router.get('/pet', safeWrap(async (req, res) => {

@@ -69,4 +69,18 @@ router.get('/coins/log', safeWrap(async (req, res) => {
   res.json(await q(`SELECT * FROM coins_log ORDER BY id DESC LIMIT 50`));
 }));
 
+router.get('/coins', safeWrap(async (req, res) => {
+  const row = await q1(`SELECT coins FROM couple_coins WHERE id = 1`);
+  res.json({ total: row?.coins ?? 0 });
+}));
+
+router.get('/tree', safeWrap(async (req, res) => {
+  const t = await q1(`SELECT * FROM love_tree WHERE id = 1`);
+  if (!t) res.json({ water_count: 0, level: 1, messages: [] });
+  else {
+    let msgs = []; try { msgs = JSON.parse(t.messages || '[]'); } catch(e) {}
+    res.json({ ...t, messages: msgs });
+  }
+}));
+
 module.exports = router;

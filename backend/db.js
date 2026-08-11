@@ -68,18 +68,6 @@ function norm(sql) {
   if (DB_MODE === 'PG') return sql;
   return sql.replace(/\$(\d+)/g, '?');
 }
-async function q(sql, params = []) {
-  const s = norm(sql);
-  if (DB_MODE === 'PG') return (await pool.query(s, params)).rows;
-  const stmt = db.prepare(s);
-  const isWrite = /^\s*(insert|update|delete|create|alter|drop)\b/i.test(sql);
-  if (isWrite) {
-    const info = stmt.run(...params);
-    return [{ changes: info.changes, lastInsertRowid: info.lastInsertRowid, _info: info }];
-  }
-  return stmt.all(...params);
-}
-const q1 = async (sql, p = []) => (await q(sql, p))[0] || null;
 const insertId = (r, col = 'id') => {
   if (DB_MODE === 'PG') return r?.[0]?.[col] ?? r?.[0]?.lastInsertRowid;
   return r?.[0]?.lastInsertRowid;
@@ -89,6 +77,30 @@ const safeWrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).c
   console.error('[API ERROR]', err.message);
   res.status(500).json({ ok: false, error: err.message });
 });
+async function q(sql, params = []) {
+  try {
+    const s = norm(sql);
+    if (DB_MODE === 'PG') {
+      if (!pool) { console.warn('[Q] PG pool未初始化'); return []; }
+      return (await pool.query(s, params)).rows;
+    }
+    if (!db) { console.warn('[Q] SQLite DB未初始化'); return []; }
+    const stmt = db.prepare(s);
+    const isWrite = /^\s*(insert|update|delete|create|alter|drop)\b/i.test(sql);
+    if (isWrite) {
+      const info = stmt.run(...params);
+      return [{ changes: info.changes, lastInsertRowid: info.lastInsertRowid, _info: info }];
+    }
+    return stmt.all(...params);
+  } catch (e) {
+    console.error('[Q FAIL]', sql.slice(0,60), '|', e.message);
+    return /^\s*(insert|update|delete|create|alter|drop)\b/i.test(sql) ? [] : [];
+  }
+}
+const q1 = async (sql, p = []) => {
+  const r = await q(sql, p);
+  return Array.isArray(r) ? (r[0] || null) : null;
+};
 
 /* ---------- 建表 ---------- */
 const SCHEMA_SQLITE = [
