@@ -19,6 +19,10 @@ check-result.txt
 server-status.txt
 *-check.txt
 
+# backups (may contain secrets)
+*.bak
+*.backup
+
 # system
 Thumbs.db
 .DS_Store

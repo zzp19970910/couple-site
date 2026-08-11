@@ -74,15 +74,6 @@ const TITLES = {
   story: '📕 爱情故事书', settings: '⚙️ 设置'
 };
 
-const loadCoupleInfo = async () => {
-  const data = await fetchJSON(`${API}/couple-info`);
-  if (data) {
-    STATE.coupleInfo = data.info; STATE.coins = data.coins;
-    STATE.tree = data.tree; STATE.pet = data.pet;
-    const el = document.getElementById('sidebarCoins');
-    if (el) el.textContent = STATE.coins;
-  }
-};
 const loadDailyWord = async () => {
   const w = await fetchJSON(`${API}/daily-love-word`);
   const el = document.getElementById('dailyWord');
@@ -93,5 +84,4 @@ window.STATE = STATE;
 window.MENU_CONFIG = MENU_CONFIG;
 window.BOTTOM_NAV = BOTTOM_NAV;
 window.TITLES = TITLES;
-window.loadCoupleInfo = loadCoupleInfo;
 window.loadDailyWord = loadDailyWord;

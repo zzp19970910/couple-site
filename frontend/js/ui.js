@@ -15,19 +15,23 @@ const openModal = (title, bodyHTML) => {
 const closeModal = (e) => { if (e && e.target.id !== 'modalOverlay') return; closeAllModals(); };
 const closeAllModals = () => document.getElementById('modalOverlay').classList.add('hidden');
 
-const daysBetween = (dateStr) => {
-  const start = new Date(dateStr);
-  const now = new Date();
-  return Math.floor((now - start) / (1000 * 60 * 60 * 24)) + 1;
+const daysBetween = (s) => {
+  if (!s) return 0;
+  const t = new Date(s), n = new Date();
+  n.setHours(0,0,0,0); t.setHours(0,0,0,0);
+  return Math.max(0, Math.floor((n - t)/(86400000)));
 };
-const daysUntil = (dateStr, repeat = true) => {
-  const target = new Date(dateStr);
-  const now = new Date();
+const daysUntil = (s, repeat=false) => {
+  if (!s) return 0;
+  const now = new Date(); now.setHours(0,0,0,0);
   if (repeat) {
-    target.setFullYear(now.getFullYear());
-    if (target < now) target.setFullYear(now.getFullYear() + 1);
+    const md = s.slice(5);
+    let target = new Date(now.getFullYear() + '-' + md); target.setHours(0,0,0,0);
+    if (target < now) target = new Date((now.getFullYear()+1) + '-' + md);
+    return Math.ceil((target-now)/86400000);
   }
-  return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+  const t = new Date(s); t.setHours(0,0,0,0);
+  return Math.ceil((t-now)/86400000);
 };
 const formatDate = (d) => {
   const dt = typeof d === 'string' ? new Date(d) : d;
@@ -58,29 +62,59 @@ const navigate = (pageId) => {
   document.getElementById('sidebar')?.classList.remove('open');
   const ht = document.getElementById('headerTitle');
   if (ht) ht.textContent = TITLES[pageId] || pageId;
+  const t = TITLES[pageId]; if (t) document.title = t + ' · 情侣空间';
   initNav();
   renderPage();
   window.scrollTo(0, 0);
 };
 
-const ADD_FAB_PAGES = ['diary','photo','bucket','anni','song','letter','loveLetter','flag','fitness','reading','piggy','footprint','meal','timeLetter'];
-const addFloatingFab = () => {
-  if (ADD_FAB_PAGES.includes(STATE.page)) {
-    const fab = document.createElement('button');
-    fab.className = 'add-fab'; fab.innerHTML = '+';
-    fab.onclick = pageAddAction;
-    document.getElementById('pageContainer').appendChild(fab);
-  }
+const FAB_ACTIONS = {
+  home: [{icon:'🏠',label:'回到首页',onclick:"navigate('home')"}],
+  diary: [{icon:'📝',label:'写日记',onclick:'openAddDiary()'}],
+  photo: [{icon:'📷',label:'上传照片',onclick:'openAddPhoto()'}],
+  bucket: [{icon:'✅',label:'加心愿',onclick:'openAddBucket()'}],
+  anni: [{icon:'🎉',label:'加纪念日',onclick:'openAddAnni()'}],
+  song: [{icon:'🎵',label:'加歌曲',onclick:'openAddSong()'}],
+  footprint: [{icon:'📍',label:'加足迹',onclick:'openAddFootprint()'}],
+  letter: [{icon:'🎐',label:'挂风铃',onclick:'openAddWindMessage()'}],
+  timeLetter: [{icon:'✉️',label:'写时光信',onclick:'openAddTimeLetter()'}],
+  loveLetter: [{icon:'💌',label:'写情书',onclick:'openAddLoveLetter()'}],
+  meal: [{icon:'🍽️',label:'记录美食',onclick:'openAddMeal(1)'}],
+  flag: [{icon:'🚩',label:'立Flag',onclick:'openAddFlag()'}],
+  fitness: [{icon:'💪',label:'健身打卡',onclick:'openAddFitness()'}],
+  reading: [{icon:'📚',label:'读书打卡',onclick:'openAddReading()'}],
+  pet: [{icon:'🍖',label:'喂宠物',onclick:'feedPet()'},{icon:'💖',label:'陪玩',onclick:'playPet()'}],
+  tree: [{icon:'💧',label:'浇水',onclick:'waterTree()'},{icon:'🧪',label:'施肥 (+8币)',onclick:'fertilizeTree()'}],
+  piggy: [{icon:'🐷',label:'新建存钱罐',onclick:'openAddPiggyBank()'}],
 };
-const pageAddAction = () => {
-  const p = STATE.page;
-  const map = {
-    diary: openAddDiary, photo: openAddPhoto, bucket: openAddBucket, anni: openAddAnni,
-    song: openAddSong, letter: openAddWindMessage, loveLetter: openAddLoveLetter,
-    flag: openAddFlag, fitness: openAddFitness, reading: openAddReading,
-    piggy: openAddPiggyBank, footprint: openAddFootprint, meal: openAddMeal, timeLetter: openAddTimeLetter
-  };
-  if (map[p]) map[p]();
+window.FAB_ACTIONS = FAB_ACTIONS;
+
+const addFloatingFab = () => {
+  let old = document.getElementById('fab');
+  if (old) old.remove();
+  const actions = FAB_ACTIONS[STATE.page];
+  if (!actions || actions.length === 0) return;
+  const fab = document.createElement('div');
+  fab.id = 'fab';
+  fab.className = 'floating-fab';
+  if (actions.length === 1) {
+    fab.innerHTML = `<button class="fab-main" onclick="${actions[0].onclick}">${actions[0].icon}</button>`;
+  } else {
+    fab.innerHTML = `<div class="fab-menu">
+      <button class="fab-main" onclick="toggleFabMenu()">${STATE._fabOpen?'✕':'➕'}</button>
+      <div class="fab-actions ${STATE._fabOpen?'show':''}">
+        ${actions.slice().reverse().map(a => `<button class="fab-action" onclick="${a.onclick}" title="${a.label}">
+          ${a.icon}<span class="fab-action-label">${a.label}</span></button>`).join('')}
+      </div></div>`;
+  }
+  document.body.appendChild(fab);
+};
+const toggleFabMenu = () => {
+  STATE._fabOpen = !STATE._fabOpen;
+  const a = document.querySelector('#fab .fab-actions');
+  const m = document.querySelector('#fab .fab-main');
+  if (a) a.classList.toggle('show');
+  if (m) m.textContent = STATE._fabOpen ? '✕' : '➕';
 };
 
 const bindTagSelect = (id) => {
@@ -89,13 +123,13 @@ const bindTagSelect = (id) => {
     c.querySelectorAll('.tag-option').forEach(x => x.classList.remove('selected')); t.classList.add('selected');
   });
 };
-const getSelectedTag = (id, attr) => document.querySelector(`#${id} .tag-option.selected`)?.getAttribute(attr);
+const getSelectedTag = (id, attr='data-v') => document.querySelector(`#${id} .tag-option.selected`)?.getAttribute(attr);
 
 const bindAvatarSelect = (id) => {
   document.querySelectorAll(`#${id} .avatar-option`).forEach(a => a.onclick = () => {
     document.querySelectorAll(`#${id} .avatar-option`).forEach(x => x.classList.remove('selected'));
     a.classList.add('selected');
-    STATE['selected' + id.charAt(0).toUpperCase() + id.slice(1)] = a.getAttribute('data-e');
+    STATE['selected' + id.charAt(0).toUpperCase() + id.slice(1)] = a.getAttribute('data-a');
   });
 };
 
@@ -124,7 +158,7 @@ window.todayStr = todayStr;
 window.initNav = initNav;
 window.navigate = navigate;
 window.addFloatingFab = addFloatingFab;
-window.pageAddAction = pageAddAction;
+window.toggleFabMenu = toggleFabMenu;
 window.bindTagSelect = bindTagSelect;
 window.getSelectedTag = getSelectedTag;
 window.bindAvatarSelect = bindAvatarSelect;

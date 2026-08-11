@@ -1,39 +1,6 @@
 const AVATARS = ['💑','😻','🐱','🐶','🦊','🐻','🐨','🐼','🦁','🐸','🐵','🦄','🐰','🐯','🐷','🐙','🦋','🌸','⭐','🌈'];
 window.AVATARS = AVATARS;
 
-const todayStr = () => new Date().toISOString().slice(0,10);
-window.todayStr = todayStr;
-
-const daysBetween = (s) => {
-  if (!s) return 0;
-  const t = new Date(s), n = new Date();
-  n.setHours(0,0,0,0); t.setHours(0,0,0,0);
-  return Math.max(0, Math.floor((n - t)/(86400000)));
-};
-window.daysBetween = daysBetween;
-
-const daysUntil = (s, repeat=false) => {
-  if (!s) return 0;
-  const now = new Date(); now.setHours(0,0,0,0);
-  if (repeat) {
-    const md = s.slice(5);
-    let target = new Date(now.getFullYear() + '-' + md); target.setHours(0,0,0,0);
-    if (target < now) target = new Date((now.getFullYear()+1) + '-' + md);
-    return Math.ceil((target-now)/86400000);
-  }
-  const t = new Date(s); t.setHours(0,0,0,0);
-  return Math.ceil((t-now)/86400000);
-};
-window.daysUntil = daysUntil;
-
-const formatDate = (d) => {
-  const y = d.getFullYear();
-  const m = String(d.getMonth()+1).padStart(2,'0');
-  const day = String(d.getDate()).padStart(2,'0');
-  return `${y}-${m}-${day}`;
-};
-window.formatDate = formatDate;
-
 const loadCoupleInfo = async () => {
   const c = await fetchJSON(`${API}/couple-info`);
   if (c) {
@@ -52,28 +19,10 @@ const loadCoupleInfo = async () => {
 window.loadCoupleInfo = loadCoupleInfo;
 
 const updateCoinsUI = () => {
-  const e = document.getElementById('coinsBadge');
-  if (e) e.textContent = (STATE.coins || 0) + '🪙';
+  const e = document.getElementById('sidebarCoins');
+  if (e) e.textContent = (STATE.coins || 0) + '';
 };
 window.updateCoinsUI = updateCoinsUI;
-
-const getHeader = () => {
-  const c = STATE.coupleInfo;
-  const total = daysBetween(c?.together_date);
-  if (!c) return '';
-  return `<div class="header-card">
-    <div class="flex-between mb-16">
-      <div class="avatar-xl">${c.partner1_avatar||'💑'}</div>
-      <div style="text-align:center;flex:1;">
-        <div class="text-xs text-light">我们在一起</div>
-        <div style="font-size:26px;font-weight:900;color:var(--primary);margin:4px 0;">${total}<span style="font-size:14px;margin-left:2px;">天</span></div>
-        <div style="font-size:12px;">${c.partner1_name||'宝贝1'} <span style="color:#e91e63;">❤</span> ${c.partner2_name||'宝贝2'}</div>
-      </div>
-      <div class="avatar-xl">${c.partner2_avatar||'💖'}</div>
-    </div>
-  </div>`;
-};
-window.getHeader = getHeader;
 
 const openCoupleSetup = () => {
   openModal('💑 初次见面，请填写我们的信息', `
@@ -87,11 +36,8 @@ const openCoupleSetup = () => {
     </div>
     <div class="form-group"><label>我们在一起的日子</label><input type="date" id="tDate" value="${todayStr()}"></div>
     <button class="btn btn-primary btn-block" onclick="submitSetup()">💝 开始我们的故事</button>`);
-  ['p1Avatar','p2Avatar'].forEach(id => {
-    document.querySelectorAll(`#${id} .avatar-option`).forEach(a => a.onclick = () => {
-      document.querySelectorAll(`#${id} .avatar-option`).forEach(x=>x.classList.remove('selected')); a.classList.add('selected');
-    });
-  });
+  bindAvatarSelect('p1Avatar');
+  bindAvatarSelect('p2Avatar');
 };
 window.openCoupleSetup = openCoupleSetup;
 
@@ -108,73 +54,6 @@ const submitSetup = async () => {
   }
 };
 window.submitSetup = submitSetup;
-
-const bindTagSelect = (id) => {
-  document.querySelectorAll(`#${id} .tag-option`).forEach(t => {
-    t.onclick = () => {
-      document.querySelectorAll(`#${id} .tag-option`).forEach(x=>x.classList.remove('selected'));
-      t.classList.add('selected');
-    };
-  });
-};
-window.bindTagSelect = bindTagSelect;
-
-const getSelectedTag = (id, attr='data-v') => {
-  return document.querySelector(`#${id} .tag-option.selected`)?.getAttribute(attr);
-};
-window.getSelectedTag = getSelectedTag;
-
-const addFloatingFab = () => {
-  let old = document.getElementById('fab');
-  if (old) old.remove();
-  const actions = FAB_ACTIONS[STATE.page];
-  if (!actions || actions.length === 0) return;
-  const fab = document.createElement('div');
-  fab.id = 'fab';
-  fab.className = 'floating-fab';
-  if (actions.length === 1) {
-    fab.innerHTML = `<button class="fab-main" onclick="${actions[0].onclick}">${actions[0].icon}</button>`;
-  } else {
-    fab.innerHTML = `<div class="fab-menu">
-      <button class="fab-main" onclick="toggleFabMenu()">${STATE._fabOpen?'✕':'➕'}</button>
-      <div class="fab-actions ${STATE._fabOpen?'show':''}">
-        ${actions.slice().reverse().map(a => `<button class="fab-action" onclick="${a.onclick}" title="${a.label}">
-          ${a.icon}<span class="fab-action-label">${a.label}</span></button>`).join('')}
-      </div></div>`;
-  }
-  document.body.appendChild(fab);
-};
-window.addFloatingFab = addFloatingFab;
-
-const toggleFabMenu = () => {
-  STATE._fabOpen = !STATE._fabOpen;
-  const a = document.querySelector('#fab .fab-actions');
-  const m = document.querySelector('#fab .fab-main');
-  if (a) a.classList.toggle('show');
-  if (m) m.textContent = STATE._fabOpen ? '✕' : '➕';
-};
-window.toggleFabMenu = toggleFabMenu;
-
-const FAB_ACTIONS = {
-  home: [{icon:'🏠',label:'回到首页',onclick:"navigate('home')"}],
-  diary: [{icon:'📝',label:'写日记',onclick:'openAddDiary()'}],
-  photo: [{icon:'📷',label:'上传照片',onclick:'openAddPhoto()'}],
-  bucket: [{icon:'✅',label:'加心愿',onclick:'openAddBucket()'}],
-  anni: [{icon:'🎉',label:'加纪念日',onclick:'openAddAnni()'}],
-  song: [{icon:'🎵',label:'加歌曲',onclick:'openAddSong()'}],
-  footprint: [{icon:'📍',label:'加足迹',onclick:'openAddFootprint()'}],
-  letter: [{icon:'🎐',label:'挂风铃',onclick:'openAddWindMessage()'}],
-  timeLetter: [{icon:'✉️',label:'写时光信',onclick:'openAddTimeLetter()'}],
-  loveLetter: [{icon:'💌',label:'写情书',onclick:'openAddLoveLetter()'}],
-  meal: [{icon:'🍽️',label:'记录美食',onclick:'openAddMeal(1)'}],
-  flag: [{icon:'🚩',label:'立Flag',onclick:'openAddFlag()'}],
-  fitness: [{icon:'💪',label:'健身打卡',onclick:'openAddFitness()'}],
-  reading: [{icon:'📚',label:'读书打卡',onclick:'openAddReading()'}],
-  pet: [{icon:'🍖',label:'喂宠物',onclick:'feedPet()'},{icon:'💖',label:'陪玩',onclick:'playPet()'}],
-  tree: [{icon:'💧',label:'浇水',onclick:'waterTree()'},{icon:'🧪',label:'施肥 (+8币)',onclick:'fertilizeTree()'}],
-  piggy: [{icon:'🐷',label:'新建存钱罐',onclick:'openAddPiggyBank()'}],
-};
-window.FAB_ACTIONS = FAB_ACTIONS;
 
 const doTask = async (id) => {
   const r = await fetchJSON(`${API}/tasks/${id}/do`,{method:'POST'});
@@ -230,26 +109,14 @@ const renderPage = async () => {
 };
 window.renderPage = renderPage;
 
-const navigate = (page) => {
-  STATE.page = page;
-  initNav();
-  renderPage();
-  window.scrollTo(0,0);
-  const t = TITLES[page]; if (t) document.title = t + ' · 情侣空间';
-};
-window.navigate = navigate;
-
 const init = async () => {
   STATE = STATE || { page: 'home' };
   initNav();
   updateCoinsUI();
+  try { await loadDailyWord(); } catch(e) {}
   await loadCoupleInfo();
   await renderPage();
   if (typeof upgradePhotos === 'function') upgradePhotos();
-  setTimeout(() => {
-    const old = document.getElementById('oldAppCleanup');
-    if (old) old.remove();
-  }, 1000);
 };
 window.init = init;
 
