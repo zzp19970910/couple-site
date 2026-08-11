@@ -124,7 +124,7 @@ router.post('/hug/try', safeWrap(async (req, res) => {
   const { partner } = req.body; const now = new Date().toISOString(); const todayStr = today();
   const tStart = todayStr + 'T00:00:00'; const tEnd = todayStr + 'T23:59:59';
   const recent = DB_MODE === 'PG'
-    ? await q1(`SELECT * FROM hug_session WHERE created_at >= $1 AND created_at <= $2 AND success = 0 ORDER BY id DESC LIMIT 1`, [tStart, tEnd + 'Z'])
+    ? await q1(`SELECT * FROM hug_session WHERE created_at >= $1 AND created_at <= $2 AND success = 0 ORDER BY id DESC LIMIT 1`, [tStart + 'Z', tEnd + 'Z'])
     : await q1(`SELECT * FROM hug_session WHERE substr(created_at,1,10) = $1 AND success = 0 ORDER BY id DESC LIMIT 1`, [todayStr]);
   if (recent) {
     const p1f = !!recent.partner1_time, p2f = !!recent.partner2_time;

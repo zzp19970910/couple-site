@@ -23,6 +23,21 @@ router.delete('/wind-messages/:id', safeWrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+router.get('/letters', safeWrap(async (req, res) => {
+  res.json(await q(`SELECT * FROM wind_messages ORDER BY id DESC LIMIT 30`));
+}));
+router.post('/letters', safeWrap(async (req, res) => {
+  const { partner, mood, content } = req.body;
+  const d = today();
+  await q(`INSERT INTO wind_messages (partner,content,mood,color,from_date,can_read_date) VALUES ($1,$2,$3,$4,$5,$6)`,
+    [partner, content, mood || '💗', '#ffb7c5', d, d]);
+  res.json({ ok: true });
+}));
+router.delete('/letters/:id', safeWrap(async (req, res) => {
+  await q(`DELETE FROM wind_messages WHERE id = $1`, [req.params.id]);
+  res.json({ ok: true });
+}));
+
 router.post('/miss', safeWrap(async (req, res) => {
   const { partner } = req.body; const d = today();
   const ex = await q1(`SELECT * FROM miss_counter WHERE partner = $1 AND date = $2`, [partner, d]);
@@ -83,12 +98,17 @@ router.get('/time-letters', safeWrap(async (req, res) => {
   res.json(list);
 }));
 router.post('/time-letters', safeWrap(async (req, res) => {
-  const { partner, title, content, open_date } = req.body;
+  const { partner, title, content, open_date, can_read_date } = req.body;
+  const od = open_date || can_read_date;
   const r = await q(DB_MODE === 'PG'
     ? `INSERT INTO time_letters (partner,title,content,open_date) VALUES ($1,$2,$3,$4) RETURNING id`
     : `INSERT INTO time_letters (partner,title,content,open_date) VALUES ($1,$2,$3,$4)`,
-    [partner, title || '', content, open_date]);
+    [partner, title || '', content, od]);
   res.json({ id: DB_MODE === 'PG' ? r[0].id : r[0].lastInsertRowid, ok: true });
+}));
+router.delete('/time-letters/:id', safeWrap(async (req, res) => {
+  await q(`DELETE FROM time_letters WHERE id = $1`, [req.params.id]);
+  res.json({ ok: true });
 }));
 router.post('/time-letters/:id/open', safeWrap(async (req, res) => {
   const lt = await q1(`SELECT * FROM time_letters WHERE id = $1`, [req.params.id]);
@@ -104,9 +124,13 @@ router.get('/love-letters', safeWrap(async (req, res) => {
   res.json(await q(`SELECT * FROM love_letters ORDER BY id DESC LIMIT 20`));
 }));
 router.post('/love-letters', safeWrap(async (req, res) => {
-  const { partner, content, paper } = req.body;
-  await q(`INSERT INTO love_letters (partner,content,paper,date) VALUES ($1,$2,$3,$4)`,
-    [partner, content, paper || 'pink', today()]);
+  const { partner, title, content, paper } = req.body;
+  await q(`INSERT INTO love_letters (partner,title,content,paper,date) VALUES ($1,$2,$3,$4,$5)`,
+    [partner, title || '', content, paper || 'pink', today()]);
+  res.json({ ok: true });
+}));
+router.delete('/love-letters/:id', safeWrap(async (req, res) => {
+  await q(`DELETE FROM love_letters WHERE id = $1`, [req.params.id]);
   res.json({ ok: true });
 }));
 

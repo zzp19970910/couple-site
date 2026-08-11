@@ -13,8 +13,8 @@ const renderHome = async () => {
     {id:'dailyQ',icon:'❓',label:'灵魂拷问'},{id:'decide',icon:'🎲',label:'抽盲盒'},
     {id:'miss',icon:'💗',label:'想TA了'},{id:'truth',icon:'🔥',label:'真心话'},
   ];
-  const tree = STATE.tree || {water_count:0,level:1};
-  const pet = STATE.pet || {name:'小宝贝',type:'cat',hunger:50,happy:50,level:1};
+  const tree = (STATE.tree && STATE.tree.level) ? STATE.tree : {water_count:0,level:1};
+  const pet = (STATE.pet && STATE.pet.name) ? STATE.pet : {name:'小宝贝',type:'cat',hunger:50,happy:50,level:1};
   const petEmoji = pet.type==='dog'?'🐶':pet.type==='rabbit'?'🐰':pet.type==='hamster'?'🐹':'🐱';
   const treeEmoji = tree.level>=10?'🌳':tree.level>=5?'🌲':tree.level>=3?'🌿':'🌱';
   let html = getHeader();
@@ -83,8 +83,14 @@ const waterTree = async () => {
 };
 window.waterTree = waterTree;
 
+const fertilizeTree = async () => {
+  const r = await fetchJSON(`${API}/tree/fertilize`,{method:'POST',body:JSON.stringify({partner:1})});
+  if (r?.ok) { showToast('🧪 施肥成功！+3 成长值，+8 金币'); await loadCoupleInfo(); renderPage(); }
+};
+window.fertilizeTree = fertilizeTree;
+
 const renderTree = async () => {
-  const t = STATE.tree || {water_count:0,level:1,messages:'[]'};
+  const t = (STATE.tree && STATE.tree.level) ? STATE.tree : {water_count:0,level:1,messages:'[]'};
   let messages = []; try { messages = JSON.parse(t.messages||'[]'); } catch(e){}
   const e = t.level>=10?'🌳':t.level>=7?'🌲':t.level>=5?'🌳':t.level>=3?'🌿':'🌱';
   const pct = ((t.water_count%10)/10*100);
@@ -109,7 +115,7 @@ const renderTree = async () => {
 window.renderTree = renderTree;
 
 const renderPet = async () => {
-  const p = STATE.pet || {name:'小宝贝',type:'cat',level:1,exp:0,hunger:50,happy:50,health:100};
+  const p = (STATE.pet && STATE.pet.name) ? STATE.pet : {name:'小宝贝',type:'cat',level:1,exp:0,hunger:50,happy:50,health:100};
   const em = p.type==='dog'?'🐶':p.type==='rabbit'?'🐰':p.type==='hamster'?'🐹':p.type==='panda'?'🐼':p.type==='fox'?'🦊':p.type==='bear'?'🐻':p.type==='koala'?'🐨':'🐱';
   const ep = ((p.exp%50)/50*100);
   document.getElementById('pageContainer').innerHTML = `

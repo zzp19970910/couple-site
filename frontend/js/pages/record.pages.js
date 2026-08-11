@@ -179,3 +179,58 @@ const submitFoot = async () => {
   closeAllModals(); showToast('📍 打卡成功！'); renderPage();
 };
 window.submitFoot = submitFoot;
+
+const renderMeal = async () => {
+  const list = await fetchJSON(`${API}/meals`) || [];
+  const p1 = STATE.coupleInfo?.partner1_name || '宝贝1', p2 = STATE.coupleInfo?.partner2_name || '宝贝2';
+  const a1 = STATE.coupleInfo?.partner1_avatar || '💑', a2 = STATE.coupleInfo?.partner2_avatar || '💖';
+  document.getElementById('pageContainer').innerHTML = `
+    <div class="card"><div class="card-title"><span class="emoji">🍜</span> 今天吃什么</div>
+    <div class="grid-2">
+      <button class="btn btn-primary" onclick="openAddMeal(1)">${a1} ${p1} 晒美食</button>
+      <button class="btn btn-accent" onclick="openAddMeal(2)">${a2} ${p2} 晒美食</button>
+    </div></div>
+    <div class="card"><div class="card-title"><span class="emoji">🍽️</span> 美食记录（${list.length}）</div>
+    ${list.length ? list.map(m => {
+      const av = m.partner === 1 ? a1 : a2; const nm = m.partner === 1 ? p1 : p2;
+      return `<div class="meal-item">
+        <div class="meal-photo">${m.icon || m.photo || '🍱'}</div>
+        <div class="meal-info"><div class="meal-desc">${av} ${nm} · ${m.food || m.description || '美食'}</div>
+        <div class="meal-meta">${m.date || ''} ${m.score ? '⭐'.repeat(Math.min(5,Math.round(m.score))) : ''}</div></div>
+      </div>`;
+    }).join('') : '<div class="empty-state"><span class="emoji">🍜</span>今天吃了什么？来晒晒吧</div>'}
+    </div>`;
+  addFloatingFab();
+};
+window.renderMeal = renderMeal;
+
+const openAddMeal = (partner) => {
+  const foods = ['🍕 披萨','🍔 汉堡','🍣 寿司','🍜 拉面','🥗 沙拉','🍲 火锅','🍝 意面','🍱 便当','🥩 牛排','🍗 炸鸡','🍰 蛋糕','🍦 冰淇淋','🍉 水果','☕ 咖啡','🧋 奶茶','🍺 啤酒'];
+  openModal('🍽️ 记录美食', `
+    <div class="form-group"><label>我是</label>
+    <div class="tag-select" id="mealPartner" style="justify-content:center;">
+      <div class="tag-option ${partner===1?'selected':''}" data-p="1">${STATE.coupleInfo?.partner1_avatar||'💑'} ${STATE.coupleInfo?.partner1_name||'宝贝1'}</div>
+      <div class="tag-option ${partner===2?'selected':''}" data-p="2">${STATE.coupleInfo?.partner2_avatar||'💖'} ${STATE.coupleInfo?.partner2_name||'宝贝2'}</div>
+    </div></div>
+    <div class="form-group"><label>吃了什么</label><input id="mealFood" placeholder="比如：火锅"></div>
+    <div class="form-group"><label>快速选择</label>
+    <div class="wrap flex gap-8">${foods.map(f => `<span class="chip" style="cursor:pointer;" onclick="document.getElementById('mealFood').value='${f.slice(2)}'">${f}</span>`).join('')}</div></div>
+    <div class="form-group"><label>评分(可选)</label>
+    <div class="tag-select" id="mealScore">
+      ${[1,2,3,4,5].map((s,i) => `<div class="tag-option ${i===3?'selected':''}" data-s="${s}">${'⭐'.repeat(s)}</div>`).join('')}
+    </div></div>
+    <button class="btn btn-primary btn-block" onclick="submitMeal()">💾 记录</button>`);
+  bindTagSelect('mealPartner'); bindTagSelect('mealScore');
+};
+window.openAddMeal = openAddMeal;
+
+const submitMeal = async () => {
+  const partner = parseInt(getSelectedTag('mealPartner','data-p')) || 1;
+  const food = document.getElementById('mealFood').value.trim();
+  if (!food) return showToast('填吃了什么');
+  const score = parseInt(getSelectedTag('mealScore','data-s')) || 4;
+  const r = await fetchJSON(`${API}/meals`,{method:'POST',body:JSON.stringify({partner,food,description:food,score,icon:'🍱'})});
+  if (!r) return;
+  closeAllModals(); showToast('🍽️ 已记录！'); renderPage();
+};
+window.submitMeal = submitMeal;

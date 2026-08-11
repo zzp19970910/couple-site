@@ -204,7 +204,9 @@ const SCHEMA_SQLITE = [
 function toPg(sql) {
   return sql
     .replace(/INTEGER PRIMARY KEY AUTOINCREMENT/gi, 'SERIAL PRIMARY KEY')
-    .replace(/DATETIME DEFAULT CURRENT_TIMESTAMP/gi, 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP');
+    .replace(/DATETIME DEFAULT CURRENT_TIMESTAMP/gi, 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP')
+    .replace(/\bDATETIME\b/gi, 'TIMESTAMP')
+    .replace(/`([^`]+)`/g, '"$1"');
 }
 
 const MIGRATIONS = [
@@ -233,6 +235,33 @@ const MIGRATIONS = [
   ['next_meet', 'ADD COLUMN location TEXT'],
   ['coins_log', 'ADD COLUMN delta INTEGER'],
   ['coins_log', 'ADD COLUMN change INTEGER'],
+  ['wind_messages', 'ADD COLUMN mood TEXT DEFAULT \'💗\''],
+  ['love_letters', 'ADD COLUMN title TEXT'],
+];
+
+const INDEXES = [
+  'CREATE INDEX IF NOT EXISTS idx_diaries_partner ON diaries(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_diaries_date ON diaries(date)',
+  'CREATE INDEX IF NOT EXISTS idx_photos_partner ON photos(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_mood_wall_partner ON mood_wall(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_footprints_partner ON footprints(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_wind_messages_partner ON wind_messages(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_piggy_log_bank_id ON piggy_log(bank_id)',
+  'CREATE INDEX IF NOT EXISTS idx_time_letters_partner ON time_letters(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_time_letters_open_date ON time_letters(open_date)',
+  'CREATE INDEX IF NOT EXISTS idx_flag_wall_partner ON flag_wall(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_fitness_log_partner ON fitness_log(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_fitness_log_date ON fitness_log(date)',
+  'CREATE INDEX IF NOT EXISTS idx_reading_log_partner ON reading_log(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_reading_log_date ON reading_log(date)',
+  'CREATE INDEX IF NOT EXISTS idx_daily_answers_question ON daily_answers(question_id)',
+  'CREATE INDEX IF NOT EXISTS idx_daily_answers_partner ON daily_answers(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_tasks_partner ON tasks(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_love_letters_partner ON love_letters(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_meals_partner ON meals(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_meals_date ON meals(date)',
+  'CREATE INDEX IF NOT EXISTS idx_coins_log_partner ON coins_log(partner)',
+  'CREATE INDEX IF NOT EXISTS idx_hug_session_partner ON hug_session(partner)',
 ];
 
 async function initDB() {
@@ -251,6 +280,10 @@ async function initDB() {
 
   for (const [tbl, ddl] of MIGRATIONS) {
     try { await q(`ALTER TABLE ${tbl} ${ddl}`); } catch (_) {}
+  }
+
+  for (const idx of INDEXES) {
+    try { await q(idx); } catch (_) {}
   }
 
   try {

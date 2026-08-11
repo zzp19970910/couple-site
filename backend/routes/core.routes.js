@@ -100,4 +100,40 @@ router.get('/tree', safeWrap(async (req, res) => {
   }
 }));
 
+router.post('/tree/fertilize', safeWrap(async (req, res) => {
+  const { partner } = req.body; const d = today();
+  const rows = await q(`SELECT * FROM love_tree ORDER BY id ASC LIMIT 1`);
+  let tree = rows[0];
+  if (!tree) {
+    await q(`INSERT INTO love_tree (water_count,level,last_water_date,messages) VALUES (3,1,$1,$2)`, [d, JSON.stringify([{ partner, message: '施肥啦~ 茁壮成长！', date: d }])]);
+    await addCoins(partner, 8, '给爱情树施肥');
+    return res.json({ ok: true, water_count: 3, level: 1 });
+  }
+  const newCount = (tree.water_count || 0) + 3;
+  const newLevel = Math.floor(newCount / 10) + 1;
+  let msgs = []; try { msgs = JSON.parse(tree.messages || '[]'); } catch(e) {}
+  msgs.unshift({ partner, message: '施肥啦~ 茁壮成长！', date: d });
+  if (msgs.length > 50) msgs = msgs.slice(0, 50);
+  await q(`UPDATE love_tree SET water_count=$1, level=$2, last_water_date=$3, messages=$4 WHERE id=$5`,
+    [newCount, newLevel, d, JSON.stringify(msgs), tree.id]);
+  await addCoins(partner, 8, '给爱情树施肥');
+  res.json({ ok: true, water_count: newCount, level: newLevel });
+}));
+
+router.post('/reset-demo', safeWrap(async (req, res) => {
+  const tables = ['diaries','photos','bucket_list','mood_wall','footprints','songs',
+    'wind_messages','time_letters','love_letters','miss_counter','flag_wall',
+    'fitness_log','reading_log','meals','hug_session','decide_history',
+    'daily_answers','coins_log','piggy_log','tasks'];
+  for (const t of tables) {
+    try { await q(`DELETE FROM ${t}`); } catch(e) {}
+  }
+  try { await q(`UPDATE piggy_banks SET current_amount = 0`); } catch(e) {}
+  try { await q(`UPDATE love_tree SET water_count = 0, level = 1, messages = '[]'`); } catch(e) {}
+  try { await q(`UPDATE pet SET level = 1, exp = 0, hunger = 50, happy = 50, health = 100`); } catch(e) {}
+  try { await q(`UPDATE couple_coins SET coins = 0`); } catch(e) {}
+  try { await q(`UPDATE next_meet SET meet_date = NULL, place = NULL, location = NULL, note = NULL`); } catch(e) {}
+  res.json({ ok: true });
+}));
+
 module.exports = router;

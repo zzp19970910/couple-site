@@ -12,7 +12,7 @@ async function addCoins(partner, amount, reason) {
     await q(`INSERT INTO couple_coins (coins) VALUES ($1)`, [next]);
   }
   try {
-    await q(`INSERT INTO coins_log (partner, delta, change, reason) VALUES ($1,$2,$3,$4)`,
+    await q(`INSERT INTO coins_log (partner, delta, "change", reason) VALUES ($1,$2,$3,$4)`,
       [p, amt, amt, reason || '']);
   } catch (_) {
     try { await q(`INSERT INTO coins_log (partner, delta, reason) VALUES ($1,$2,$3)`, [p, amt, reason || '']); }
