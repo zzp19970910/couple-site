@@ -133,7 +133,12 @@ router.get('/daily-love-word', safeWrap(async (req, res) => {
     : `SELECT * FROM daily_love_words WHERE used_date = CURRENT_DATE LIMIT 1`);
   if (w) return res.json({ word: w.word });
   const word = words[new Date().getDate() % words.length];
-  try { await q(`INSERT INTO daily_love_words (word,used_date) VALUES ($1,date('now'))`, [word]); } catch(e) {}
+  try {
+    if (DB_MODE === 'SQLITE')
+      await q(`INSERT INTO daily_love_words (word,used_date) VALUES ($1,date('now'))`, [word]);
+    else
+      await q(`INSERT INTO daily_love_words (word,used_date) VALUES ($1,CURRENT_DATE)`, [word]);
+  } catch(e) {}
   res.json({ word });
 }));
 
