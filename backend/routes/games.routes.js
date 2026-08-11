@@ -65,35 +65,58 @@ router.post('/tasks/:id/do', safeWrap(async (req, res) => {
 }));
 
 router.get('/pet', safeWrap(async (req, res) => {
-  const p = await q1(`SELECT * FROM pet WHERE id = 1`) || {};
+  const rows = await q(`SELECT * FROM pet ORDER BY id ASC LIMIT 1`);
+  const p = rows[0] || {};
   if (p && !p.type) p.type = 'cat';
   if (p && !p.health) p.health = 100;
   res.json(p);
 }));
 router.post('/pet/feed', safeWrap(async (req, res) => {
   const { partner } = req.body; const d = today();
-  const pet = await q1(`SELECT * FROM pet WHERE id = 1`);
+  const rows = await q(`SELECT * FROM pet ORDER BY id ASC LIMIT 1`);
+  const pet = rows[0];
+  if (!pet) {
+    await q(`INSERT INTO pet (name,type,level,exp,hunger,happy,health,last_feed_date) VALUES ($1,$2,1,5,$3,$4,100,$5)`, ['小宝贝','cat',20,50,d]);
+    await addCoins(partner, 5, '喂宠物');
+    return res.json({ ok: true, hunger: 20, level: 1 });
+  }
   const nh = Math.min(100, (pet.hunger || 0) + 20);
   const ne = (pet.exp || 0) + 5; const nl = Math.floor(ne / 50) + 1;
-  await q(`UPDATE pet SET hunger=$1, exp=$2, level=$3, last_feed_date=$4 WHERE id=1`, [nh, ne, nl, d]);
+  await q(`UPDATE pet SET hunger=$1, exp=$2, level=$3, last_feed_date=$4 WHERE id=$5`, [nh, ne, nl, d, pet.id]);
   await addCoins(partner, 5, '喂宠物');
   res.json({ ok: true, hunger: nh, level: nl });
 }));
 router.post('/pet/play', safeWrap(async (req, res) => {
   const { partner } = req.body; const d = today();
-  const pet = await q1(`SELECT * FROM pet WHERE id = 1`);
+  const rows = await q(`SELECT * FROM pet ORDER BY id ASC LIMIT 1`);
+  const pet = rows[0];
+  if (!pet) {
+    await q(`INSERT INTO pet (name,type,level,exp,hunger,happy,health,last_play_date) VALUES ($1,$2,1,10,$3,$4,100,$5)`, ['小宝贝','cat',50,70,d]);
+    await addCoins(partner, 5, '陪宠物玩');
+    return res.json({ ok: true, happy: 70, level: 1 });
+  }
   const nh = Math.min(100, (pet.happy || 0) + 20);
   const ne = (pet.exp || 0) + 10; const nl = Math.floor(ne / 50) + 1;
-  await q(`UPDATE pet SET happy=$1, exp=$2, level=$3, last_play_date=$4 WHERE id=1`, [nh, ne, nl, d]);
+  await q(`UPDATE pet SET happy=$1, exp=$2, level=$3, last_play_date=$4 WHERE id=$5`, [nh, ne, nl, d, pet.id]);
   await addCoins(partner, 5, '陪宠物玩');
   res.json({ ok: true, happy: nh, level: nl });
 }));
 router.post('/pet/rename', safeWrap(async (req, res) => {
-  await q(`UPDATE pet SET name = $1 WHERE id = 1`, [req.body.name || '小宝贝']);
+  const rows = await q(`SELECT id FROM pet ORDER BY id ASC LIMIT 1`);
+  if (rows && rows[0]) {
+    await q(`UPDATE pet SET name = $1 WHERE id = $2`, [req.body.name || '小宝贝', rows[0].id]);
+  } else {
+    await q(`INSERT INTO pet (name) VALUES ($1)`, [req.body.name || '小宝贝']);
+  }
   res.json({ ok: true });
 }));
 router.post('/pet/change-type', safeWrap(async (req, res) => {
-  await q(`UPDATE pet SET type = $1 WHERE id = 1`, [req.body.type || 'cat']);
+  const rows = await q(`SELECT id FROM pet ORDER BY id ASC LIMIT 1`);
+  if (rows && rows[0]) {
+    await q(`UPDATE pet SET type = $1 WHERE id = $2`, [req.body.type || 'cat', rows[0].id]);
+  } else {
+    await q(`INSERT INTO pet (type) VALUES ($1)`, [req.body.type || 'cat']);
+  }
   res.json({ ok: true });
 }));
 

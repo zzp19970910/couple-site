@@ -79,7 +79,7 @@ router.post('/footprints', safeWrap(async (req, res) => {
   const r = await q(DB_MODE === 'PG'
     ? `INSERT INTO footprints (city,lat,lng,date,photo,note,partner) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`
     : `INSERT INTO footprints (city,lat,lng,date,photo,note,partner) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-    [city, lat ?? null, lng ?? null, date || today(), photo || '', note || '', partner]);
+    [city, lat ?? null, lng ?? null, date || today(), photo || '', note || '', parseInt(partner ?? 1) || 1]);
   res.json({ id: DB_MODE === 'PG' ? r[0].id : r[0].lastInsertRowid, ok: true });
 }));
 router.delete('/footprints/:id', safeWrap(async (req, res) => {

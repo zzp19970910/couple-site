@@ -158,15 +158,18 @@ window.playPet = playPet;
 const renamePet = async () => {
   const n = prompt('起个新名字:', STATE.pet?.name || '小宝贝');
   if (!n) return;
-  await fetchJSON(`${API}/pet/rename`,{method:'POST',body:JSON.stringify({name:n})});
+  const r = await fetchJSON(`${API}/pet/rename`,{method:'POST',body:JSON.stringify({name:n})});
+  if (!r) return;
   showToast('✨ 改名成功'); await loadCoupleInfo(); renderPage();
 };
 window.renamePet = renamePet;
 
 const changePetType = async (type, em) => {
+  const r = await fetchJSON(`${API}/pet/change-type`,{method:'POST',body:JSON.stringify({type})});
+  if (!r) return;
   const current = STATE.pet || {};
   STATE.pet = { ...current, type };
-  showToast('🐾 换好了！'); renderPage();
+  showToast('🐾 换好了！'); await loadCoupleInfo(); renderPage();
 };
 window.changePetType = changePetType;
 

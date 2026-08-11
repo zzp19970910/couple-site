@@ -189,7 +189,7 @@ const SCHEMA_SQLITE = [
   id INTEGER PRIMARY KEY AUTOINCREMENT, partner INTEGER NOT NULL, meal_type INTEGER DEFAULT 0,
   icon TEXT, food TEXT, score INTEGER, date TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
 `CREATE TABLE IF NOT EXISTS next_meet (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, meet_date TEXT, place TEXT, note TEXT)`,
+  id INTEGER PRIMARY KEY AUTOINCREMENT, meet_date TEXT, place TEXT, location TEXT, note TEXT)`,
 `CREATE TABLE IF NOT EXISTS weekly_report (
   id INTEGER PRIMARY KEY AUTOINCREMENT, week_start TEXT NOT NULL UNIQUE,
   score INTEGER DEFAULT 0, notes TEXT DEFAULT '[]',
@@ -216,7 +216,11 @@ const MIGRATIONS = [
   ['fitness_log', 'ADD COLUMN weight REAL'],
   ['fitness_log', 'ADD COLUMN duration INTEGER DEFAULT 0'],
   ['fitness_log', 'ADD COLUMN type TEXT'],
+  ['fitness_log', 'ADD COLUMN sport TEXT DEFAULT \'跑步\''],
+  ['fitness_log', 'ADD COLUMN minutes INTEGER DEFAULT 0'],
   ['reading_log', 'ADD COLUMN book_name TEXT'],
+  ['reading_log', 'ADD COLUMN book TEXT'],
+  ['reading_log', 'ADD COLUMN pages INTEGER DEFAULT 0'],
   ['weekly_report', 'ADD COLUMN goodmorning_count INTEGER DEFAULT 0'],
   ['weekly_report', 'ADD COLUMN goodnight_count INTEGER DEFAULT 0'],
   ['weekly_report', 'ADD COLUMN praise_count INTEGER DEFAULT 0'],
@@ -226,6 +230,7 @@ const MIGRATIONS = [
   ['meals', 'ADD COLUMN description TEXT'],
   ['meals', 'ADD COLUMN photo TEXT'],
   ['pet', 'ADD COLUMN type TEXT DEFAULT \'cat\''],
+  ['next_meet', 'ADD COLUMN location TEXT'],
 ];
 
 async function initDB() {
@@ -251,20 +256,24 @@ async function initDB() {
     const c = parseInt(row?.count ?? row?.c ?? 0);
     if (c === 0) {
       console.log('[DB] seeding...');
+      const TODAY = today();
+      const PLUS_30 = (() => { const d = new Date(); d.setDate(d.getDate()+30); return d.toISOString().split('T')[0]; })();
       const DEFAULT = DB_MODE === 'PG'
         ? `INSERT INTO couple_info DEFAULT VALUES RETURNING id`
         : `INSERT INTO couple_info DEFAULT VALUES`;
       await q(DEFAULT);
-      await q(`INSERT INTO love_tree (water_count,level,messages) VALUES (0,1,'[]')`);
+      await q(`INSERT INTO love_tree (water_count,level,messages) VALUES (0,1,$1)`, [JSON.stringify([])]);
       await q(DB_MODE === 'PG' ? `INSERT INTO pet DEFAULT VALUES RETURNING id` : `INSERT INTO pet DEFAULT VALUES`);
       await q(`INSERT INTO couple_coins (coins) VALUES (0)`);
-      await q(`INSERT INTO next_meet (meet_date) VALUES (date('now','+30 days'))`);
+      await q(`INSERT INTO next_meet (meet_date) VALUES ($1)`, [PLUS_30]);
       const buckets = ['一起看日出','一起做一顿饭','一起去看海','一起养一只宠物','一起去旅行','一起看流星雨','一起拍婚纱照','一起过每个生日','一起学习一项新技能','一起跨年','一起装修小家','一起变老'];
       for (const b of buckets) await q(`INSERT INTO bucket_list (text) VALUES ($1)`, [b]);
       const tasks = [['说早安',5,1],['说晚安',5,1],['夸对方一次',10,1],['拍今日份美食',15,1],['给爱情树浇水',10,1],['写一句话日记',20,1]];
       for (const t of tasks) await q(`INSERT INTO tasks (title,coin_reward,is_daily) VALUES ($1,$2,$3)`, t);
       const qs = ['如果我只能吃一种食物一辈子，你觉得我会选什么？','我最喜欢的季节是哪个？为什么？','如果中了一千万，我第一件事会做什么？','我最害怕什么东西？','我理想中的完美周末是什么样的？','我小时候的梦想是什么？','我最喜欢你身上的哪个优点？','如果现在可以随便去一个地方旅游，我会选哪里？'];
-      for (const qs0 of qs) await q(`INSERT INTO daily_questions (question,date) VALUES ($1,date('now'))`, [qs0]);
+      for (const qs0 of qs) await q(`INSERT INTO daily_questions (question,date) VALUES ($1,$2)`, [qs0, TODAY]);
+      const words = ['爱你每一天~','想你的第365天，每天都爱你更多一点','你就是我最好的礼物~','和你在一起的每一天都闪闪发光','你是我疲倦生活里的英雄梦想','爱你是终身浪漫的开始~','我的宇宙里，藏着无数个爱你的星球','遇见你之后，所有的星星都落在我头上'];
+      for (const w of words) await q(`INSERT INTO daily_love_words (word) VALUES ($1)`, [w]);
       console.log('[DB] seed ok');
     }
   } catch (e) { console.error('[SEED]', e.message); }

@@ -121,7 +121,8 @@ const submitPiggy = async () => {
   const target_amount = parseFloat(document.getElementById('piggyTarget').value)||10000;
   const icon = document.querySelector('#piggyIcon .avatar-option.selected')?.getAttribute('data-e') || '🐷';
   const color = document.querySelector('#piggyColor .color-option.selected')?.getAttribute('data-c') || '#FF6B81';
-  await fetchJSON(`${API}/piggy-banks`,{method:'POST',body:JSON.stringify({goal_name,target_amount,icon,color})});
+  const r = await fetchJSON(`${API}/piggy-banks`,{method:'POST',body:JSON.stringify({goal_name,target_amount,icon,color})});
+  if (!r) return;
   closeAllModals(); showToast('🐷 创建成功！'); renderPage();
 };
 window.submitPiggy = submitPiggy;
@@ -146,7 +147,8 @@ const submitSave = async (id) => {
   if (!amount || amount <= 0) return showToast('填金额');
   const note = document.getElementById('saveNote').value.trim();
   const partner = parseInt(getSelectedTag('savePartner','data-p'));
-  await fetchJSON(`${API}/piggy-banks/${id}/save`,{method:'POST',body:JSON.stringify({amount,note,partner})});
+  const r = await fetchJSON(`${API}/piggy-banks/${id}/save`,{method:'POST',body:JSON.stringify({amount,note,partner})});
+  if (!r) return;
   closeAllModals(); showToast('💰 存入成功！离目标又近一步~'); renderPage();
 };
 window.submitSave = submitSave;

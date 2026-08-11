@@ -106,7 +106,8 @@ const submitFlag = async () => {
   const category = getSelectedTag('flagCat','data-c') || 'annual';
   const deadline = document.getElementById('flagDeadline').value;
   const punishment = document.getElementById('flagPunish').value.trim();
-  await fetchJSON(`${API}/flags`,{method:'POST',body:JSON.stringify({text,category,deadline,punishment})});
+  const r = await fetchJSON(`${API}/flags`,{method:'POST',body:JSON.stringify({text,category,deadline,punishment})});
+  if (!r) return;
   closeAllModals(); showToast('🚩 立好了！可别打脸哦~'); renderPage();
 };
 window.submitFlag = submitFlag;
@@ -156,7 +157,8 @@ const submitFitness = async () => {
   const duration = parseInt(document.getElementById('fitDur').value) || 0;
   const weight = parseFloat(document.getElementById('fitWeight').value) || null;
   const note = document.getElementById('fitNote').value.trim();
-  await fetchJSON(`${API}/fitness`,{method:'POST',body:JSON.stringify({partner,type,duration,weight,note})});
+  const r = await fetchJSON(`${API}/fitness`,{method:'POST',body:JSON.stringify({partner,type,duration,weight,note})});
+  if (!r) return;
   closeAllModals(); showToast('💪 打卡成功，坚持就是胜利！'); renderPage();
 };
 window.submitFitness = submitFitness;
@@ -202,7 +204,8 @@ const submitReading = async () => {
   const pages = parseInt(document.getElementById('rdPages').value) || 0;
   const note = document.getElementById('rdNote').value.trim();
   if (!book_name) return showToast('填书名');
-  await fetchJSON(`${API}/reading`,{method:'POST',body:JSON.stringify({partner,book_name,pages,note})});
+  const r = await fetchJSON(`${API}/reading`,{method:'POST',body:JSON.stringify({partner,book_name,pages,note})});
+  if (!r) return;
   closeAllModals(); showToast('📚 打卡成功，一起读书进步！'); renderPage();
 };
 window.submitReading = submitReading;

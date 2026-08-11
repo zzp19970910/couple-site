@@ -35,7 +35,8 @@ window.openAddBucket = openAddBucket;
 const submitBucket = async () => {
   const text = document.getElementById('bucketText').value.trim();
   if (!text) return showToast('写点什么');
-  await fetchJSON(`${API}/bucket`,{method:'POST',body:JSON.stringify({text})});
+  const r = await fetchJSON(`${API}/bucket`,{method:'POST',body:JSON.stringify({text})});
+  if (!r) return;
   closeAllModals(); showToast('✨ 添加成功'); renderPage();
 };
 window.submitBucket = submitBucket;
@@ -81,7 +82,8 @@ const submitAnni = async () => {
   if (!title || !date) return showToast('请填写');
   const icon = document.querySelector('#anniIcon .avatar-option.selected')?.getAttribute('data-e') || '🎉';
   const is_repeat = parseInt(getSelectedTag('anniRepeat','data-r'))||1;
-  await fetchJSON(`${API}/anniversaries`,{method:'POST',body:JSON.stringify({title,date,icon,is_repeat})});
+  const r = await fetchJSON(`${API}/anniversaries`,{method:'POST',body:JSON.stringify({title,date,icon,is_repeat})});
+  if (!r) return;
   closeAllModals(); showToast('🎉 已添加'); renderPage();
 };
 window.submitAnni = submitAnni;
@@ -124,7 +126,8 @@ const submitSong = async () => {
   if (!name) return showToast('写歌名');
   const artist = document.getElementById('songArtist').value.trim();
   const tag = getSelectedTag('songTag','data-t') || '';
-  await fetchJSON(`${API}/songs`,{method:'POST',body:JSON.stringify({name,artist,tag})});
+  const r = await fetchJSON(`${API}/songs`,{method:'POST',body:JSON.stringify({name,artist,tag})});
+  if (!r) return;
   closeAllModals(); showToast('🎵 已添加'); renderPage();
 };
 window.submitSong = submitSong;
@@ -171,7 +174,8 @@ const submitFoot = async () => {
   if (!city) return showToast('填城市名');
   const date = document.getElementById('footDate').value;
   const note = document.getElementById('footNote').value.trim();
-  await fetchJSON(`${API}/footprints`,{method:'POST',body:JSON.stringify({city,date,note,partner:1})});
+  const r = await fetchJSON(`${API}/footprints`,{method:'POST',body:JSON.stringify({city,date,note,partner:1})});
+  if (!r) return;
   closeAllModals(); showToast('📍 打卡成功！'); renderPage();
 };
 window.submitFoot = submitFoot;

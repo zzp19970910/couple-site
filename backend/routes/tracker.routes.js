@@ -74,19 +74,20 @@ router.post('/meals', safeWrap(async (req, res) => {
 }));
 
 router.get('/next-meet', safeWrap(async (req, res) => {
-  const r = await q1(`SELECT * FROM next_meet WHERE id = 1`) || {};
+  const rows = await q(`SELECT * FROM next_meet ORDER BY id ASC LIMIT 1`);
+  const r = rows[0] || {};
   if (r && !r.location && r.place) r.location = r.place;
   res.json(r);
 }));
 router.post('/next-meet', safeWrap(async (req, res) => {
   const { meet_date, place, location, note } = req.body;
   const loc = location || place || '';
-  const exists = await q1(`SELECT id FROM next_meet WHERE id = 1`);
-  if (exists) {
-    await q(`UPDATE next_meet SET meet_date=$1, place=$2, note=$3 WHERE id=1`,
-      [meet_date || null, loc, note || '']);
+  const rows = await q(`SELECT id FROM next_meet ORDER BY id ASC LIMIT 1`);
+  if (rows && rows[0]) {
+    await q(`UPDATE next_meet SET meet_date=$1, place=$2, location=$2, note=$3 WHERE id=$4`,
+      [meet_date || null, loc, note || '', rows[0].id]);
   } else {
-    await q(`INSERT INTO next_meet (id,meet_date,place,note) VALUES (1,$1,$2,$3)`,
+    await q(`INSERT INTO next_meet (meet_date,place,location,note) VALUES ($1,$2,$2,$3)`,
       [meet_date || null, loc, note || '']);
   }
   res.json({ ok: true });
@@ -139,9 +140,19 @@ router.get('/stats', safeWrap(async (req, res) => {
   const bucketDone = pick(await q1(`SELECT COUNT(*) FROM bucket_list WHERE is_done = 1`));
   const bucketTotal = pick(await q1(`SELECT COUNT(*) FROM bucket_list`));
   const footprintCount = pick(await q1(`SELECT COUNT(*) FROM footprints`));
+  const letterCount = pick(await q1(`SELECT COUNT(*) FROM love_letters`));
+  const flagDone = pick(await q1(`SELECT COUNT(*) FROM flag_wall WHERE is_done = 1`));
+  const flagTotal = pick(await q1(`SELECT COUNT(*) FROM flag_wall`));
+  const songCount = pick(await q1(`SELECT COUNT(*) FROM songs`));
   const missRow = await q1(`SELECT COALESCE(SUM(count),0) FROM miss_counter`);
   const missTotal = parseInt(Object.values(missRow || {})[0] ?? 0);
-  res.json({ diaryCount, photoCount, bucketDone, bucketTotal, footprintCount, missTotal });
+  res.json({
+    diaryCount, photoCount, bucketDone, bucketTotal, footprintCount, missTotal, letterCount,
+    flagDone, flagTotal, songCount,
+    diaries: diaryCount, photos: photoCount, bucket: bucketTotal,
+    letters: letterCount, flags: flagTotal, flags_done: flagDone, songs: songCount,
+    footprints: footprintCount, miss: missTotal
+  });
 }));
 
 module.exports = router;

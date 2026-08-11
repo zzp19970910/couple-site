@@ -41,15 +41,21 @@ router.delete('/anniversaries/:id', safeWrap(async (req, res) => {
 
 router.post('/tree/water', safeWrap(async (req, res) => {
   const { partner, message } = req.body; const d = today();
-  const tree = await q1(`SELECT * FROM love_tree WHERE id = 1`);
+  const rows = await q(`SELECT * FROM love_tree ORDER BY id ASC LIMIT 1`);
+  let tree = rows[0];
+  if (!tree) {
+    await q(`INSERT INTO love_tree (water_count,level,last_water_date,messages) VALUES (1,1,$1,$2)`, [d, JSON.stringify([{ partner, message: message || '浇水啦~ 爱你！', date: d }])]);
+    await addCoins(partner, 10, '给爱情树浇水');
+    return res.json({ ok: true, water_count: 1, level: 1 });
+  }
   if (tree.last_water_date === d) return res.json({ ok: false, msg: '今天已经浇过水啦~' });
   const newCount = (tree.water_count || 0) + 1;
   const newLevel = Math.floor(newCount / 10) + 1;
   let msgs = []; try { msgs = JSON.parse(tree.messages || '[]'); } catch(e) {}
   msgs.unshift({ partner, message: message || '浇水啦~ 爱你！', date: d });
   if (msgs.length > 50) msgs = msgs.slice(0, 50);
-  await q(`UPDATE love_tree SET water_count=$1, level=$2, last_water_date=$3, messages=$4 WHERE id=1`,
-    [newCount, newLevel, d, JSON.stringify(msgs)]);
+  await q(`UPDATE love_tree SET water_count=$1, level=$2, last_water_date=$3, messages=$4 WHERE id=$5`,
+    [newCount, newLevel, d, JSON.stringify(msgs), tree.id]);
   await addCoins(partner, 10, '给爱情树浇水');
   res.json({ ok: true, water_count: newCount, level: newLevel });
 }));
@@ -70,12 +76,13 @@ router.get('/coins/log', safeWrap(async (req, res) => {
 }));
 
 router.get('/coins', safeWrap(async (req, res) => {
-  const row = await q1(`SELECT coins FROM couple_coins WHERE id = 1`);
+  const row = await q1(`SELECT coins FROM couple_coins ORDER BY id ASC LIMIT 1`);
   res.json({ total: row?.coins ?? 0 });
 }));
 
 router.get('/tree', safeWrap(async (req, res) => {
-  const t = await q1(`SELECT * FROM love_tree WHERE id = 1`);
+  const rows = await q(`SELECT * FROM love_tree ORDER BY id ASC LIMIT 1`);
+  const t = rows[0];
   if (!t) res.json({ water_count: 0, level: 1, messages: [] });
   else {
     let msgs = []; try { msgs = JSON.parse(t.messages || '[]'); } catch(e) {}
