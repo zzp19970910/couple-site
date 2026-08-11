@@ -18,9 +18,22 @@ if (HAS_PG_URL) {
   const { Pool } = require('pg');
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false }
+    ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false },
+    connectionTimeoutMillis: 10000,
+    idleTimeoutMillis: 30000,
+    max: 10,
   });
   pool.on('error', e => console.error('[PG]', e.message));
+  (async () => {
+    try {
+      const t = Date.now();
+      await pool.query('SELECT 1 as ok');
+      console.log('[PG] connected in', (Date.now()-t)+'ms');
+    } catch (e) {
+      console.error('[PG] CONNECT FAILED >>>', e.message);
+      console.error('[PG] 请检查 DATABASE_URL 是否替换了 [YOUR-PASSWORD]、有没有多余换行/空格');
+    }
+  })();
 } else if (DB_MODE === 'SQLITE') {
   const Database = require('better-sqlite3');
   if (!fs.existsSync(path.dirname(DB_PATH))) {
