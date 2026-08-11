@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: couple-space
+    env: node
+    plan: free
+    # ⚠️ 重要提醒：
+    # 免费计划有 15 分钟休眠，SQLite 数据库每次部署/休眠都会清空！
+    # ⭐ 推荐方案：配置下面的 Supabase 环境变量（完全免费）
+    # 💰 如果一定要用 SQLite：升级到 starter($7/月) 并启用磁盘：
+    # plan: starter
+    # disk:
+    #   name: couple-db
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # - key: DB_PATH
+    #   value: /var/data/couple.db
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: yes
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.0
+      - key: PORT
+        value: "10000"
+      # ============== Supabase 配置（推荐，完全免费，永久保存） ==============
+      # 去 https://supabase.com 免费注册一个项目，在 Settings 里复制：
+      # - key: DATABASE_URL
+      #   value: postgresql://postgres:xxxxxx@db.xxxxxx.supabase.co:5432/postgres
+      # - key: SUPABASE_URL
+      #   value: https://xxxxxx.supabase.co
+      # - key: SUPABASE_SERVICE_ROLE_KEY
+      #   value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9......
+      # - key: SUPABASE_PHOTO_BUCKET
+      #   value: photos
+      # =======================================================================

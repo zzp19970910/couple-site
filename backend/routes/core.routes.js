@@ -1,0 +1,72 @@
+const { Router } = require('express');
+const { q, q1, today, safeWrap, DB_MODE } = require('../db');
+const { addCoins } = require('../services/coins.service');
+
+const router = Router();
+
+router.get('/health', (req, res) => res.json({ ok: true, db: DB_MODE }));
+
+router.get('/couple-info', safeWrap(async (req, res) => {
+  const info = await q1(`SELECT * FROM couple_info WHERE id = 1`);
+  const coinsRow = await q1(`SELECT coins FROM couple_coins WHERE id = 1`);
+  const tree = await q1(`SELECT * FROM love_tree WHERE id = 1`);
+  const pet = await q1(`SELECT * FROM pet WHERE id = 1`) || {};
+  if (pet && !pet.type) pet.type = 'cat';
+  if (pet && !pet.health) pet.health = 100;
+  res.json({ info, coins: coinsRow?.coins ?? 0, tree, pet });
+}));
+
+router.post('/couple-info', safeWrap(async (req, res) => {
+  const { partner1_name, partner2_name, partner1_avatar, partner2_avatar, together_date, theme } = req.body;
+  await q(`UPDATE couple_info SET partner1_name=$1, partner2_name=$2, partner1_avatar=$3, partner2_avatar=$4, together_date=$5, theme=$6 WHERE id=1`,
+    [partner1_name, partner2_name, partner1_avatar, partner2_avatar, together_date, theme]);
+  res.json({ ok: true });
+}));
+
+router.get('/anniversaries', safeWrap(async (req, res) => {
+  res.json(await q(`SELECT * FROM anniversaries ORDER BY date ASC`));
+}));
+router.post('/anniversaries', safeWrap(async (req, res) => {
+  const { title, date, icon, is_repeat } = req.body;
+  const r = await q(DB_MODE === 'PG'
+    ? `INSERT INTO anniversaries (title,date,icon,is_repeat) VALUES ($1,$2,$3,$4) RETURNING id`
+    : `INSERT INTO anniversaries (title,date,icon,is_repeat) VALUES ($1,$2,$3,$4)`,
+    [title, date, icon || '🎉', is_repeat ?? 1]);
+  res.json({ id: DB_MODE === 'PG' ? r[0].id : r[0].lastInsertRowid, ok: true });
+}));
+router.delete('/anniversaries/:id', safeWrap(async (req, res) => {
+  await q(`DELETE FROM anniversaries WHERE id = $1`, [req.params.id]);
+  res.json({ ok: true });
+}));
+
+router.post('/tree/water', safeWrap(async (req, res) => {
+  const { partner, message } = req.body; const d = today();
+  const tree = await q1(`SELECT * FROM love_tree WHERE id = 1`);
+  if (tree.last_water_date === d) return res.json({ ok: false, msg: '今天已经浇过水啦~' });
+  const newCount = (tree.water_count || 0) + 1;
+  const newLevel = Math.floor(newCount / 10) + 1;
+  let msgs = []; try { msgs = JSON.parse(tree.messages || '[]'); } catch(e) {}
+  msgs.unshift({ partner, message: message || '浇水啦~ 爱你！', date: d });
+  if (msgs.length > 50) msgs = msgs.slice(0, 50);
+  await q(`UPDATE love_tree SET water_count=$1, level=$2, last_water_date=$3, messages=$4 WHERE id=1`,
+    [newCount, newLevel, d, JSON.stringify(msgs)]);
+  await addCoins(partner, 10, '给爱情树浇水');
+  res.json({ ok: true, water_count: newCount, level: newLevel });
+}));
+
+router.get('/mood', safeWrap(async (req, res) => {
+  res.json(await q(`SELECT * FROM mood_wall ORDER BY date DESC, id DESC LIMIT 30`));
+}));
+router.post('/mood', safeWrap(async (req, res) => {
+  const { partner, mood, note } = req.body; const d = today();
+  await q(`DELETE FROM mood_wall WHERE partner = $1 AND date = $2`, [partner, d]);
+  await q(`INSERT INTO mood_wall (partner,mood,note,date) VALUES ($1,$2,$3,$4)`,
+    [partner, mood, note || '', d]);
+  res.json({ ok: true });
+}));
+
+router.get('/coins/log', safeWrap(async (req, res) => {
+  res.json(await q(`SELECT * FROM coins_log ORDER BY id DESC LIMIT 50`));
+}));
+
+module.exports = router;
