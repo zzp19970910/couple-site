@@ -4,17 +4,16 @@ window.AVATARS = AVATARS;
 const loadCoupleInfo = async () => {
   const c = await fetchJSON(`${API}/couple-info`);
   if (c) {
-    STATE.coupleInfo = c;
-    if (!c.partner1_name || !c.partner2_name) setTimeout(() => openCoupleSetup(), 500);
+    STATE.coupleInfo = c.info || {};
+    STATE.coins = typeof c.coins === 'number' ? c.coins : (c.coins?.total ?? 0);
+    STATE.tree = c.tree || null;
+    STATE.pet = c.pet || null;
+    if (!STATE.coupleInfo.partner1_name || !STATE.coupleInfo.partner2_name) setTimeout(() => openCoupleSetup(), 500);
+  } else {
+    STATE.coupleInfo = {}; STATE.coins = 0; STATE.tree = null; STATE.pet = null;
   }
-  const coins = await fetchJSON(`${API}/coins`);
-  STATE.coins = coins?.total || 0;
-  const tree = await fetchJSON(`${API}/tree`);
-  STATE.tree = tree || null;
-  const pet = await fetchJSON(`${API}/pet`);
-  STATE.pet = pet || null;
   updateCoinsUI();
-  return c;
+  return STATE.coupleInfo;
 };
 window.loadCoupleInfo = loadCoupleInfo;
 
@@ -50,7 +49,7 @@ const submitSetup = async () => {
   const p2a = document.querySelector('#p2Avatar .avatar-option.selected')?.getAttribute('data-a') || '💖';
   const r = await fetchJSON(`${API}/couple-info`,{method:'POST',body:JSON.stringify({partner1_name:p1,partner2_name:p2,partner1_avatar:p1a,partner2_avatar:p2a,together_date:td})});
   if (r) {
-    STATE.coupleInfo = r; closeAllModals(); initNav(); showToast('💝 已保存！愿你们长久~'); renderPage();
+    closeAllModals(); showToast('💝 已保存！愿你们长久~'); await loadCoupleInfo(); initNav(); renderPage();
   }
 };
 window.submitSetup = submitSetup;

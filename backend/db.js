@@ -123,8 +123,8 @@ const SCHEMA_SQLITE = [
 `CREATE TABLE IF NOT EXISTS couple_coins (
   id INTEGER PRIMARY KEY AUTOINCREMENT, coins INTEGER DEFAULT 0)`,
 `CREATE TABLE IF NOT EXISTS coins_log (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, partner INTEGER, change INTEGER NOT NULL,
-  reason TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
+  id INTEGER PRIMARY KEY AUTOINCREMENT, partner INTEGER, delta INTEGER NOT NULL,
+  change INTEGER, reason TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
 `CREATE TABLE IF NOT EXISTS mood_wall (
   id INTEGER PRIMARY KEY AUTOINCREMENT, partner INTEGER NOT NULL, mood TEXT NOT NULL,
   note TEXT, date TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
@@ -231,6 +231,8 @@ const MIGRATIONS = [
   ['meals', 'ADD COLUMN photo TEXT'],
   ['pet', 'ADD COLUMN type TEXT DEFAULT \'cat\''],
   ['next_meet', 'ADD COLUMN location TEXT'],
+  ['coins_log', 'ADD COLUMN delta INTEGER'],
+  ['coins_log', 'ADD COLUMN change INTEGER'],
 ];
 
 async function initDB() {

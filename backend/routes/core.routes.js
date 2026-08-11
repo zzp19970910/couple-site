@@ -7,10 +7,14 @@ const router = Router();
 router.get('/health', (req, res) => res.json({ ok: true, db: DB_MODE }));
 
 router.get('/couple-info', safeWrap(async (req, res) => {
-  const info = await q1(`SELECT * FROM couple_info WHERE id = 1`);
-  const coinsRow = await q1(`SELECT coins FROM couple_coins WHERE id = 1`);
-  const tree = await q1(`SELECT * FROM love_tree WHERE id = 1`);
-  const pet = await q1(`SELECT * FROM pet WHERE id = 1`) || {};
+  const infoRows = await q(`SELECT * FROM couple_info ORDER BY id ASC LIMIT 1`);
+  const info = infoRows[0] || {};
+  const coinsRows = await q(`SELECT coins FROM couple_coins ORDER BY id ASC LIMIT 1`);
+  const coinsRow = coinsRows[0];
+  const treeRows = await q(`SELECT * FROM love_tree ORDER BY id ASC LIMIT 1`);
+  const tree = treeRows[0] || { water_count: 0, level: 1, messages: [] };
+  const petRows = await q(`SELECT * FROM pet ORDER BY id ASC LIMIT 1`);
+  const pet = petRows[0] || {};
   if (pet && !pet.type) pet.type = 'cat';
   if (pet && !pet.health) pet.health = 100;
   res.json({ info, coins: coinsRow?.coins ?? 0, tree, pet });
@@ -18,8 +22,14 @@ router.get('/couple-info', safeWrap(async (req, res) => {
 
 router.post('/couple-info', safeWrap(async (req, res) => {
   const { partner1_name, partner2_name, partner1_avatar, partner2_avatar, together_date, theme } = req.body;
-  await q(`UPDATE couple_info SET partner1_name=$1, partner2_name=$2, partner1_avatar=$3, partner2_avatar=$4, together_date=$5, theme=$6 WHERE id=1`,
-    [partner1_name, partner2_name, partner1_avatar, partner2_avatar, together_date, theme]);
+  const rows = await q(`SELECT id FROM couple_info ORDER BY id ASC LIMIT 1`);
+  if (rows && rows[0]) {
+    await q(`UPDATE couple_info SET partner1_name=$1, partner2_name=$2, partner1_avatar=$3, partner2_avatar=$4, together_date=$5, theme=$6 WHERE id=$7`,
+      [partner1_name, partner2_name, partner1_avatar, partner2_avatar, together_date, theme, rows[0].id]);
+  } else {
+    await q(`INSERT INTO couple_info (partner1_name,partner2_name,partner1_avatar,partner2_avatar,together_date,theme) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [partner1_name, partner2_name, partner1_avatar, partner2_avatar, together_date, theme]);
+  }
   res.json({ ok: true });
 }));
 

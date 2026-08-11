@@ -170,7 +170,7 @@ const saveSettings = async () => {
   const partner2_avatar = document.querySelector('#p2Avatar .avatar-option.selected')?.getAttribute('data-a') || AVATARS[1];
   const together_date = document.getElementById('tDate').value;
   const data = await fetchJSON(`${API}/couple-info`,{method:'POST',body:JSON.stringify({partner1_name,partner2_name,partner1_avatar,partner2_avatar,together_date})});
-  if (data) { STATE.coupleInfo = data; initNav(); showToast('💾 已保存！'); renderPage(); }
+  if (data) { await loadCoupleInfo(); initNav(); showToast('💾 已保存！'); renderPage(); }
 };
 window.saveSettings = saveSettings;
 
